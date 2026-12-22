@@ -33,6 +33,25 @@ The installer downloads signed bundles, checks their SHA-256 and Ed25519 signatu
 the dashboard and the agents. Run it again to upgrade. Requirements, the steps one by one and the options are on
 <https://wafio.cloud/get-started>. The documentation is at <https://wafio.cloud/docs>.
 
+### Check the installer and the bundles
+
+The installer checks every bundle against the release key it carries. To check the installer itself, take it from the
+[latest release](https://github.com/Wafio/wafio/releases/latest) of this repository, with its signature, and compare it with the
+same key here. This needs OpenSSL 3. Put the version of that release in the first line:
+
+```sh
+version=v2.4.0
+curl -fsSLO "https://github.com/Wafio/wafio/releases/download/$version/install.sh"
+curl -fsSLO "https://github.com/Wafio/wafio/releases/download/$version/install.sh.sig"
+printf 'wafio-release-v1\n%s\n%s' "$version" "$(sha256sum install.sh | cut -d' ' -f1)" > payload
+base64 -d install.sh.sig > signature
+echo MCowBQYDK2VwAyEAYAo+j/UrWNHCrmgAQDbt9FZRsm5WlcNI0KsesVEAx+k= | base64 -d > release-key.der
+openssl pkeyutl -verify -pubin -keyform DER -inkey release-key.der -rawin -in payload -sigfile signature
+```
+
+It must print `Signature Verified Successfully`. Then run `sudo bash install.sh`. A bundle is checked the same way: use its
+file name in place of `install.sh`, and the `signature` that <https://wafio.cloud/api/download/manifest> lists for it.
+
 ## How the parts fit
 
 ```mermaid
